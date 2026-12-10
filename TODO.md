@@ -1,6 +1,7 @@
 # TODO List
 
 ## 🔧 Known Issues
+- [x] Extension stopped working after ChatGPT's 2026 UI update (fixed in version 2.0.0)
 - [x] Collapse the target element (`collapseEl`) instead of the entire article element, ensuring action buttons remain visible in the collapsed state. (fixed in version 1.6)
 - [x] Add a sticky position to the collapse/expand buttons to be accessable. (added in version 1.5)
 - [x] Place the global button next to the question button on the bottom right corner of the page. (fixed in version 1.5)

@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.0.0] - 2026-12-10
+### Fixed
+- Extension stopped working after ChatGPT's 2026 UI update (messages are no longer `<article>` elements and the old theme CSS variables were removed). Collapse buttons now appear again on every message.
+
+### Changed
+- Rewrote message detection to use stable data attributes (`data-message-role`, `data-assistant-markdown-root`, `data-user-message-bubble`, …) with fallbacks for the older ChatGPT layout, instead of brittle `div > div > div` paths.
+- Fade effect now uses a CSS mask, so it matches light and dark themes automatically.
+- Button colours follow the page background instead of ChatGPT's removed CSS variables.
+- Per-message button stays below ChatGPT's top bar while scrolling, and moves inside the message when there is no room beside it (narrow windows, open sidebar).
+- Short messages that don't need collapsing no longer show a button.
+- Global "collapse/expand all" button is hidden on pages without messages and keeps your reading position.
+- Styles are injected once as a stylesheet instead of inline styles.
+- Removed the unneeded `host_permissions` entry from the manifest.
+
+### Added
+- Keyboard focus styles and accessible labels (`aria-label`, `aria-expanded`) for all buttons.
+- Respects the "reduce motion" system setting.
+
 ## [1.7] - 2025-03-20
 ### Fixed
 - Prevented scroll jumps when collapsing/expanding all messages
