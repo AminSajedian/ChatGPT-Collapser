@@ -1,7 +1,7 @@
 # ChatGPT Collapser
 
 ## 📌 Overview
-ChatGPT Collapser is a browser extension that enhances the readability of ChatGPT conversations by allowing users to collapse and expand messages easily. It ensures a cleaner, more organized chat experience by automatically collapsing all but the latest response.
+ChatGPT Collapser is a browser extension that enhances the readability of ChatGPT conversations by allowing users to collapse and expand messages easily. It keeps long conversations clean and organized: collapse any message to a short preview, or collapse/expand the whole conversation with one click.
 
 ## 🚀 Features
 🔹 **Expand/Collapse Button** - Toggle visibility of individual messages.
@@ -10,7 +10,7 @@ ChatGPT Collapser is a browser extension that enhances the readability of ChatGP
 
 🔹 **Smooth Animations** - Provides a seamless user experience.
 
-🔹 **Minimal UI Impact** - Integrates neatly with ChatGPT's interface.
+🔹 **Minimal UI Impact** - Integrates neatly with ChatGPT's interface and follows its light/dark theme.
 
 🔹 **Action Buttons Remain Visible** - Collapses only the message content, keeping action buttons (e.g., copy, edit) accessible in the collapsed state.
 
@@ -28,7 +28,7 @@ You can now install the extension directly from the Chrome Web Store:
 5. The extension is now installed and ready to use!
 
 ## 🛠️ Usage
-🔹 Click the **collapse/expand button** next to each message to toggle visibility.
+🔹 Click the **collapse/expand button** next to each message (or inside it, on narrow windows) to toggle visibility. Short messages don't get a button.
 
 🔹 Use the **global collapse/expand button** (bottom-right corner of the page) to collapse or expand all messages at once.
 

@@ -1,12 +1,17 @@
 {
   "manifest_version": 3,
   "name": "ChatGPT Collapser",
-  "version": "1.7",
-  "description": "Optimize your ChatGPT experience by collapsing long messages for a cleaner, more organized view.",
+  "version": "2.0.0",
+  "description": "Collapse and expand long ChatGPT messages for a cleaner, more organized conversation view.",
   "author": "Amin Sajedian",
-  "host_permissions": ["https://chat.openai.com/*", "https://chatgpt.com/*"],
+  "homepage_url": "https://github.com/AminSajedian/ChatGPT-Collapser",
+  "minimum_chrome_version": "111",
   "action": {
+    "default_title": "ChatGPT Collapser",
     "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
       "128": "icons/icon-128.png"
     }
   },
@@ -18,9 +23,9 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://chat.openai.com/*", "https://chatgpt.com/*"],
+      "matches": ["https://chatgpt.com/*", "https://chat.openai.com/*"],
       "js": ["scripts/content.js"],
-      "run_at": "document_end"
+      "run_at": "document_idle"
     }
   ]
 }
