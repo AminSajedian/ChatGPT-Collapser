@@ -12,7 +12,8 @@
 
   /** Selectors that identify one conversation turn (one message). */
   const TURN_SELECTORS = [
-    "li[data-message-role]", // current UI (2026)
+    "[data-content-search-unit-key]", // logged-in UI (late 2026)
+    "li[data-message-role]", // logged-out / mobile-web UI (2026)
     'article[data-testid^="conversation-turn"]', // older logged-in UI
     "article[data-turn]",
     '[data-testid^="conversation-turn"]',
@@ -25,6 +26,7 @@
    */
   const CONTENT_SELECTORS = [
     "[data-assistant-markdown-root]",
+    "[data-response-body]",
     "[data-user-message-bubble]",
     "[data-message-author-role]",
     ".markdown",
@@ -34,14 +36,16 @@
   const TRANSITION_MS = 350;
 
   const ATTR_COLLAPSED = "data-cc-collapsed";
-  const CLS_TURN = "cc-turn";
-  const CLS_CONTENT = "cc-content";
+  // Flags on ChatGPT's own elements are data attributes, not classes: React
+  // rewrites `class` when it re-renders a message, which would drop them.
+  const ATTR_TURN = "data-cc-turn";
+  const ATTR_CONTENT = "data-cc-content";
   const CLS_BTN_WRAP = "cc-btn-wrap";
   const CLS_BTN = "cc-btn";
   const CLS_GLOBAL_BTN = "cc-global-btn";
-  const CLS_INSIDE = "cc-inside"; // button placed inside the message
-  const CLS_USER = "cc-user"; // turn is a user message
-  const CLS_SHORT = "cc-short"; // message is too short to need collapsing
+  const ATTR_INSIDE = "data-cc-inside"; // button placed inside the message
+  const ATTR_USER = "data-cc-user"; // turn is a user message
+  const ATTR_SHORT = "data-cc-short"; // message is too short to need collapsing
 
   const BTN_OUTSIDE_SPACE = 40; // px needed to the right of a message
 
@@ -54,13 +58,13 @@
     const style = document.createElement("style");
     style.id = STYLE_ID;
     style.textContent = `
-      .${CLS_TURN} { position: relative; }
+      [${ATTR_TURN}] { position: relative; }
 
-      .${CLS_CONTENT} {
+      [${ATTR_CONTENT}] {
         transition: max-height ${TRANSITION_MS}ms ease;
       }
 
-      [${ATTR_COLLAPSED}="true"]:not(.${CLS_SHORT}) .${CLS_CONTENT} {
+      [${ATTR_COLLAPSED}="true"]:not([${ATTR_SHORT}]) [${ATTR_CONTENT}] {
         max-height: ${COLLAPSED_HEIGHT}px !important;
         overflow: hidden !important;
         -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
@@ -113,9 +117,9 @@
 
       /* Not enough room beside the message (narrow window / mobile layout):
          put the button inside the message instead. */
-      .${CLS_INSIDE} > .${CLS_BTN_WRAP} .${CLS_BTN} { right: 0; }
-      .${CLS_INSIDE}.${CLS_USER} > .${CLS_BTN_WRAP} .${CLS_BTN} { right: auto; left: 0; }
-      .${CLS_INSIDE}:not(.${CLS_USER}) .${CLS_CONTENT} { padding-right: 32px; }
+      [${ATTR_INSIDE}] > .${CLS_BTN_WRAP} .${CLS_BTN} { right: 0; }
+      [${ATTR_INSIDE}][${ATTR_USER}] > .${CLS_BTN_WRAP} .${CLS_BTN} { right: auto; left: 0; }
+      [${ATTR_INSIDE}]:not([${ATTR_USER}]) [${ATTR_CONTENT}] { padding-right: 32px; }
 
       .${CLS_GLOBAL_BTN} {
         position: fixed;
@@ -126,10 +130,10 @@
         border-radius: 999px;
       }
       .${CLS_GLOBAL_BTN}[hidden],
-      .${CLS_SHORT} > .${CLS_BTN_WRAP} { display: none; }
+      [${ATTR_SHORT}] > .${CLS_BTN_WRAP} { display: none; }
 
       @media (prefers-reduced-motion: reduce) {
-        .${CLS_CONTENT}, .${CLS_BTN}, .${CLS_GLOBAL_BTN} { transition: none; }
+        [${ATTR_CONTENT}], .${CLS_BTN}, .${CLS_GLOBAL_BTN} { transition: none; }
       }
     `;
     (document.head || document.documentElement).appendChild(style);
@@ -184,7 +188,7 @@
   const updatePlacement = (turn) => {
     const right = turn.getBoundingClientRect().right;
     const viewport = document.documentElement.clientWidth;
-    turn.classList.toggle(CLS_INSIDE, right + BTN_OUTSIDE_SPACE > viewport);
+    setFlag(turn, ATTR_INSIDE, right + BTN_OUTSIDE_SPACE > viewport);
   };
 
   /** Returns all outermost conversation turns on the page. */
@@ -206,6 +210,26 @@
       if (el) return el;
     }
     return null;
+  };
+
+  /** Sets or removes a boolean data attribute. */
+  const setFlag = (el, attr, on) => {
+    if (on) {
+      if (!el.hasAttribute(attr)) el.setAttribute(attr, "");
+    } else if (el.hasAttribute(attr)) {
+      el.removeAttribute(attr);
+    }
+  };
+
+  /** The element that scrolls the conversation (ChatGPT may use an inner container). */
+  const getScrollParent = (el) => {
+    for (let node = el?.parentElement; node && node !== document.body; node = node.parentElement) {
+      const { overflowY } = getComputedStyle(node);
+      if (/(auto|scroll|overlay)/.test(overflowY) && node.scrollHeight > node.clientHeight) {
+        return node === document.documentElement ? window : node;
+      }
+    }
+    return window;
   };
 
   const isCollapsed = (turn) => turn.getAttribute(ATTR_COLLAPSED) === "true";
@@ -266,6 +290,7 @@
   const toggleAll = () => {
     const turns = getTurns();
     if (!turns.length) return;
+    turns.forEach(enhanceTurn);
     updateThemeVars(turns[0]);
     const collapse = turns.some((t) => !isCollapsed(t));
     // Keep the message that's currently on screen in place while the
@@ -275,7 +300,7 @@
     const before = anchor.getBoundingClientRect().top;
     turns.forEach((t) => setCollapsed(t, collapse, { scroll: false, animate: false }));
     const after = anchor.getBoundingClientRect().top;
-    if (before !== after) window.scrollBy(0, after - before);
+    if (before !== after) getScrollParent(anchor).scrollBy(0, after - before);
     updateGlobalButton(turns);
   };
 
@@ -300,17 +325,22 @@
     const content = getContent(turn);
     if (!content) return;
 
-    turn.classList.add(CLS_TURN);
+    setFlag(turn, ATTR_TURN, true);
     const role =
       turn.getAttribute("data-message-role") ||
-      turn.querySelector("[data-message-author-role]")?.getAttribute("data-message-author-role");
-    turn.classList.toggle(CLS_USER, role === "user");
+      turn.querySelector("[data-message-author-role]")?.getAttribute("data-message-author-role") ||
+      (turn.querySelector("[data-user-message-bubble]") ? "user" : "assistant");
+    setFlag(turn, ATTR_USER, role === "user");
     updatePlacement(turn);
     // scrollHeight is the full height even while collapsed.
-    turn.classList.toggle(CLS_SHORT, content.scrollHeight <= COLLAPSED_HEIGHT);
+    setFlag(turn, ATTR_SHORT, content.scrollHeight <= COLLAPSED_HEIGHT);
     resizeObserver?.observe(turn);
     // Content nodes can be re-rendered by ChatGPT; re-tag the current one.
-    content.classList.add(CLS_CONTENT);
+    // Only one content element per turn (it may have been re-rendered).
+    turn.querySelectorAll(`[${ATTR_CONTENT}]`).forEach((el) => {
+      if (el !== content) el.removeAttribute(ATTR_CONTENT);
+    });
+    setFlag(content, ATTR_CONTENT, true);
     if (!turn.hasAttribute(ATTR_COLLAPSED)) turn.setAttribute(ATTR_COLLAPSED, "false");
 
     if (turn.querySelector(`:scope > .${CLS_BTN_WRAP}`)) return;
@@ -318,6 +348,7 @@
     const wrap = document.createElement("div");
     wrap.className = CLS_BTN_WRAP;
     const btn = createButton(CLS_BTN, "▼", "Collapse message", () => {
+      enhanceTurn(turn); // make sure the current content element is tagged
       updateThemeVars(turn);
       setCollapsed(turn, !isCollapsed(turn));
       updateGlobalButton();

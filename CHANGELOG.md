@@ -7,7 +7,9 @@ All notable changes to this project will be documented in this file.
 - Extension stopped working after ChatGPT's 2026 UI update (messages are no longer `<article>` elements and the old theme CSS variables were removed). Collapse buttons now appear again on every message.
 
 ### Changed
-- Rewrote message detection to use stable data attributes (`data-message-role`, `data-assistant-markdown-root`, `data-user-message-bubble`, …) with fallbacks for the older ChatGPT layout, instead of brittle `div > div > div` paths.
+- Rewrote message detection to use stable data attributes instead of brittle `div > div > div` paths. Supports the current logged-in layout (`data-content-search-unit-key`, `data-response-body`, `data-user-message-bubble`), the logged-out layout (`data-message-role`, `data-assistant-markdown-root`) and the older `article` layout.
+- State is stored in data attributes rather than classes, because ChatGPT's React re-renders overwrite `class` and made the buttons stop working.
+- "Collapse all" keeps your reading position inside ChatGPT's own scroll container.
 - Fade effect now uses a CSS mask, so it matches light and dark themes automatically.
 - Button colours follow the page background instead of ChatGPT's removed CSS variables.
 - Per-message button stays below ChatGPT's top bar while scrolling, and moves inside the message when there is no room beside it (narrow windows, open sidebar).
